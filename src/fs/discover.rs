@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap/*, HashSet*/},
     path::{Path, PathBuf},
 };
 
@@ -141,42 +141,42 @@ pub fn perform_discovery() -> DiscoveryResult {
 
     let legacy_discovery = config::legacy_discovery();
 
-    let mut presets = config::presets::get_active_preset().unwrap();
+    // let mut presets = config::presets::get_active_preset().unwrap();
 
-    if !legacy_discovery {
-        // Get the mod cache from last run
-        let mod_cache: HashSet<Hash40> = config::get_mod_cache().unwrap_or_default();
+    // if !legacy_discovery {
+    //     // Get the mod cache from last run
+    //     let mod_cache: HashSet<Hash40> = config::get_mod_cache().unwrap_or_default();
 
-        // Inspect the list of mods to see if some are new ones
-        let new_cache: HashSet<Hash40> = std::fs::read_dir(&mods_path)
-            .unwrap()
-            .filter_map(|path| {
-                let path = PathBuf::from(&mods_path).join(path.unwrap().path());
+    //     // Inspect the list of mods to see if some are new ones
+    //     let new_cache: HashSet<Hash40> = std::fs::read_dir(&mods_path)
+    //         .unwrap()
+    //         .filter_map(|path| {
+    //             let path = PathBuf::from(&mods_path).join(path.unwrap().path());
 
-                if path.is_file() {
-                    None
-                } else {
-                    Some(Hash40::from(path.to_str().unwrap()))
-                }
-            })
-            .collect();
+    //             if path.is_file() {
+    //                 None
+    //             } else {
+    //                 Some(Hash40::from(path.to_str().unwrap()))
+    //             }
+    //         })
+    //         .collect();
 
-        let new_mods: HashSet<&Hash40> = new_cache
-            .iter()
-            .filter(|cached_mod| !mod_cache.contains(cached_mod) && !presets.contains(cached_mod))
-            .collect();
+    //     let new_mods: HashSet<&Hash40> = new_cache
+    //         .iter()
+    //         .filter(|cached_mod| !mod_cache.contains(cached_mod) && !presets.contains(cached_mod))
+    //         .collect();
 
-        // We found hashes that weren't in the cache
-        if !new_mods.is_empty() {
-            // Add the new mods to the presets file
-            presets.extend(new_mods);
-            // Save it back
-            config::presets::replace_active_preset(&presets).unwrap();
-        }
+    //     // We found hashes that weren't in the cache
+    //     if !new_mods.is_empty() {
+    //         // Add the new mods to the presets file
+    //         presets.extend(new_mods);
+    //         // Save it back
+    //         config::presets::replace_active_preset(&presets).unwrap();
+    //     }
 
-        // No matter what, the cache has to be updated
-        config::set_mod_cache(&new_cache).unwrap();
-    }
+    //     // No matter what, the cache has to be updated
+    //     config::set_mod_cache(&new_cache).unwrap();
+    // }
 
     // #[cfg(feature = "ui")]
     // crate::check_input_on_boot();
