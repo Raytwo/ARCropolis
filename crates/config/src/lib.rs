@@ -4,7 +4,7 @@ use std::{
     sync::{LazyLock, Mutex, RwLock},
 };
 
-use log::info;
+use log::{info, warn};
 use semver::Version;
 use skyline::nn;
 use skyline_config::*;
@@ -45,8 +45,18 @@ pub static GLOBAL_CONFIG: LazyLock<Mutex<StorageHolder<ArcStorage>>> = LazyLock:
 fn generate_default_config<CS: ConfigStorage>(storage: &mut StorageHolder<CS>) -> Result<(), ConfigError> {
     info!("Populating ConfigStorage with default values.");
 
-    // Just so we don't keep outdated fields
-    storage.clear_storage();
+    // Just so we don't keep outdated fields.
+    match storage.read_dir() {
+        Ok(entries) => {
+            for entry in entries.flatten() {
+                if let Err(err) = std::fs::remove_file(entry.path()) {
+                    warn!("Could not remove outdated config entry '{}': {}", entry.path().display(), err);
+                }
+            }
+            storage.flush();
+        },
+        Err(err) => warn!("Could not list the config storage, assuming it is empty: {}", err),
+    }
 
     storage.set_field("version", get_arcropolis_version().to_string())?;
     storage.set_field("logging_level", "Warn")?;
@@ -320,11 +330,8 @@ impl ArcStorage {
 impl ConfigStorage for ArcStorage {
     fn initialize(&self) -> Result<(), ConfigError> {
         // TODO: Check if the SD is mounted or something
-        let path = self.storage_path();
-
-        if !path.exists() {
-            std::fs::create_dir_all(&path)?;
-        }
+        // Always attempt making the config directory
+        std::fs::create_dir_all(self.storage_path())?;
 
         Ok(())
     }
