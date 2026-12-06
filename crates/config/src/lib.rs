@@ -330,8 +330,25 @@ impl ArcStorage {
 impl ConfigStorage for ArcStorage {
     fn initialize(&self) -> Result<(), ConfigError> {
         // TODO: Check if the SD is mounted or something
-        // Always attempt making the config directory
-        std::fs::create_dir_all(self.storage_path())?;
+        // Just fucking make them manually man I'm so tired
+        for dir in ["sd:/ultimate", "sd:/ultimate/arcropolis", "sd:/ultimate/arcropolis/config"] {
+            let _ = std::fs::create_dir(dir);
+        }
+
+        let mut current = self.root_path();
+
+        for component in self.0.components() {
+            current.push(component);
+            let _ = std::fs::create_dir(&current);
+        }
+
+        if !current.is_dir() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("could not create the config directory '{}'", current.display()),
+            )
+            .into());
+        }
 
         Ok(())
     }
